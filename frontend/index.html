@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OSRS Player Tracker</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+    <style>
+        :root {
+            --bg: #0f0f0f;
+            --surface: #1a1a1a;
+            --surface2: #222;
+            --border: #333;
+            --text: #ccc;
+            --text-muted: #777;
+            --accent: #c8a96e;
+            --green: #4caf50;
+            --red: #f44336;
+            --radius: 6px;
+            --font: 'Segoe UI', system-ui, sans-serif;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            background: var(--bg);
+            color: var(--text);
+            font-family: var(--font);
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        #header {
+            background: var(--surface);
+            border-bottom: 1px solid var(--border);
+            padding: 10px 16px;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            flex-shrink: 0;
+            z-index: 1000;
+        }
+
+        #header h1 {
+            font-size: 15px;
+            font-weight: 600;
+            color: var(--accent);
+            letter-spacing: 0.5px;
+        }
+
+        .status-pill {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 3px 10px;
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--red);
+            transition: background 0.3s;
+        }
+
+        .status-dot.connected {
+            background: var(--green);
+        }
+
+        #player-count-badge {
+            background: var(--accent);
+            color: #000;
+            font-weight: 700;
+            font-size: 12px;
+            border-radius: 20px;
+            padding: 2px 10px;
+        }
+
+        #content {
+            display: flex;
+            flex: 1;
+            overflow: hidden;
+        }
+
+        #sidebar {
+            width: 280px;
+            background: var(--surface);
+            border-right: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            flex-shrink: 0;
+            overflow: hidden;
+        }
+
+        #sidebar-header {
+            padding: 12px 14px;
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--text-muted);
+            border-bottom: 1px solid var(--border);
+        }
+
+        #player-list {
+            flex: 1;
+            overflow-y: auto;
+            padding: 6px;
+        }
+
+        .player-card {
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 9px 11px;
+            margin-bottom: 5px;
+            cursor: pointer;
+            transition: border-color 0.15s, background 0.15s;
+        }
+
+        .player-card:hover {
+            border-color: var(--accent);
+            background: #2a2a2a;
+        }
+
+        .player-card .player-name {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--accent);
+            margin-bottom: 4px;
+        }
+
+        .player-card .player-detail {
+            font-size: 11px;
+            color: var(--text-muted);
+            line-height: 1.6;
+        }
+
+        .player-card .gear-value {
+            font-size: 11px;
+            color: #e8c96a;
+            font-weight: 500;
+        }
+
+        #empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: var(--text-muted);
+            font-size: 13px;
+            line-height: 1.8;
+        }
+
+        #map-container {
+            flex: 1;
+            position: relative;
+        }
+
+        #map {
+            width: 100%;
+            height: 100%;
+            background: #1a1a1a;
+        }
+
+        .leaflet-container {
+            background: #111;
+        }
+
+        #legend {
+            position: absolute;
+            top: 100px;
+            left: 10px;
+            z-index: 1000;
+            background: rgba(26, 26, 26, 0.95);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 10px 14px;
+            font-size: 11px;
+            color: var(--text-muted);
+            backdrop-filter: blur(4px);
+            min-width: 165px;
+        }
+
+        .legend-title {
+            font-size: 10px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--text-muted);
+            margin-bottom: 8px;
+            padding-bottom: 6px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .legend-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 6px;
+        }
+
+        .legend-row:last-child {
+            margin-bottom: 0;
+        }
+
+        .legend-icon {
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            flex-shrink: 0;
+        }
+
+        .legend-icon.high-value {
+            background: #c8a96e;
+            border: 2px solid #e8c96a;
+        }
+
+        .legend-icon.low-value {
+            background: #ffffff;
+            border: 2px solid #cccccc;
+        }
+
+        .legend-icon.in-combat {
+            background: #555;
+            border: 2px solid #f44336;
+        }
+
+        .legend-icon.safe {
+            background: #555;
+            border: 2px solid #4caf50;
+        }
+
+        .legend-label {
+            font-size: 11px;
+            color: var(--text);
+        }
+    </style>
+</head>
+<body>
+<div id="header">
+    <h1>Beezy's PK Heaven Map</h1>
+    <div class="status-pill">
+        <div class="status-dot" id="status-dot"></div>
+        <span id="status-text">Connecting...</span>
+    </div>
+    <div id="player-count-badge">0 Players</div>
+</div>
+
+<div id="content">
+    <div id="sidebar">
+        <div id="sidebar-header">Nearby Players</div>
+        <div id="player-list">
+            <div id="empty-state">
+                Waiting for data<br>from DreamBot Script...
+            </div>
+        </div>
+    </div>
+
+    <div id="map-container">
+        <div id="map"></div>
+
+        <div id="legend">
+            <div class="legend-title">Legend</div>
+            <div class="legend-row">
+                <div class="legend-icon high-value"></div>
+                <span class="legend-label">High Value</span>
+            </div>
+            <div class="legend-row">
+                <div class="legend-icon low-value"></div>
+                <span class="legend-label">Low Value</span>
+            </div>
+            <div class="legend-row">
+                <div class="legend-icon in-combat"></div>
+                <span class="legend-label">In Combat</span>
+            </div>
+            <div class="legend-row">
+                <div class="legend-icon safe"></div>
+                <span class="legend-label">Not in Combat</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+
+    const map = L.map('map', {
+        minZoom: 4,
+        maxZoom: 11,
+        zoomControl: true,
+        attributionControl: false
+    });
+
+    L.tileLayer('/tiles/0/{z}/{x}/{y}.png', {
+        tileSize: 256,
+        noWrap: true,
+        tms: true,
+        minZoom: 4,
+        maxZoom: 11,
+        errorTileUrl: ''
+    }).addTo(map);
+
+    function osrsToLatLng(x, y) {
+        return L.latLng(
+            0.0043078067 * y - 93.220622,
+            0.0185508772 * x - 190.261726 - 0.25
+        );
+    }
+
+    map.setView(osrsToLatLng(3222, 3218), 7);
+    map.on('click', function(e) {
+        console.log('lat=' + e.latlng.lat.toFixed(4) + ' lng=' + e.latlng.lng.toFixed(4));
+    });
+
+
+
+
+    function formatGP(value) {
+        if (value >= 1000000) return (value / 1000000).toFixed(1) + 'M gp';
+        if (value >= 1000) return (value / 1000).toFixed(0) + 'K gp';
+        return value + ' gp';
+    }
+
+    function isHighValue(player) {
+        return (player.gearValue || 0) >= 1000000;
+    }
+
+    function isInCombat(player) {
+        return player.inCombat === true;
+    }
+
+    function createPlayerIcon(player) {
+        const fill = isHighValue(player) ? '#c8a96e' : '#ffffff';
+        const border = isInCombat(player) ? '#f44336' : '#4caf50';
+
+        const svg = `
+            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 18 18">
+                <circle cx="9" cy="9" r="7" fill="${fill}" stroke="${border}" stroke-width="2.5"/>
+            </svg>
+        `;
+
+        return L.divIcon({
+            html: svg,
+            className: '',
+            iconSize: [18, 18],
+            iconAnchor: [9, 9],
+            popupAnchor: [0, -10]
+        });
+    }
+
+    const markers = {};
+    const statusDot = document.getElementById('status-dot');
+    const statusText = document.getElementById('status-text');
+    const playerCountBadge = document.getElementById('player-count-badge');
+    const playerList = document.getElementById('player-list');
+    const emptyState = document.getElementById('empty-state');
+
+    function updateSidebar(players) {
+        if (players.length === 0) {
+            emptyState.style.display = 'block';
+            playerList.querySelectorAll('.player-card').forEach(el => el.remove());
+            return;
+        }
+
+        emptyState.style.display = 'none';
+
+        const existingCards = {};
+        playerList.querySelectorAll('.player-card').forEach(el => {
+            existingCards[el.dataset.name] = el;
+        });
+
+        const activeNames = new Set(players.map(p => p.name));
+
+        Object.keys(existingCards).forEach(name => {
+            if (!activeNames.has(name)) {
+                existingCards[name].remove();
+            }
+        });
+
+        players.forEach(p => {
+            let card = existingCards[p.name];
+            const combatBadge = p.inCombat
+                ? '<span style="color:#f44336;font-weight:600">In Combat</span>'
+                : '<span style="color:#4caf50">Not in Combat</span>';
+
+            const html = `
+                <div class="player-name">${p.name}</div>
+                <div class="player-detail">
+                    Region: ${p.region}<br>
+                    Combat: ${p.combatLevel}<br>
+                    ${combatBadge}<br>
+                    Gear: ${p.gear}
+                </div>
+                <div class="gear-value">${formatGP(p.gearValue || 0)}</div>
+            `;
+
+            if (card) {
+                card.innerHTML = html;
+            } else {
+                card = document.createElement('div');
+                card.className = 'player-card';
+                card.dataset.name = p.name;
+                card.innerHTML = html;
+                card.addEventListener('click', () => {
+                    const pos = osrsToLatLng(p.x, p.y);
+                    map.setView(pos, 9, { animate: true });
+                    if (markers[p.name]) {
+                        markers[p.name].openPopup();
+                    }
+                });
+                playerList.appendChild(card);
+            }
+        });
+    }
+
+    function updateMarkers(players) {
+        const activeNames = new Set(players.map(p => p.name));
+
+        Object.keys(markers).forEach(name => {
+            if (!activeNames.has(name)) {
+                map.removeLayer(markers[name]);
+                delete markers[name];
+            }
+        });
+
+        players.forEach(p => {
+            const pos = osrsToLatLng(p.x, p.y);
+            const icon = createPlayerIcon(p);
+            const popupContent = `
+                <b>${p.name}</b><br>
+                Region: ${p.region}<br>
+                Combat Level: ${p.combatLevel}<br>
+                Status: ${p.inCombat ? '<span style="color:#f44336">In Combat</span>' : '<span style="color:#4caf50">Not in Combat</span>'}<br>
+                Gear: ${p.gear}<br>
+                Gear Value: ${formatGP(p.gearValue || 0)}<br>
+                <small style="color:#666">X: ${p.x} | Y: ${p.y}</small>
+            `;
+
+            if (markers[p.name]) {
+                markers[p.name].setLatLng(pos);
+                markers[p.name].setIcon(icon);
+                markers[p.name].getPopup().setContent(popupContent);
+            } else {
+                markers[p.name] = L.marker(pos, { icon: icon })
+                    .bindPopup(popupContent, { autoPan: false })  // ← autoPan: false
+                    .addTo(map);
+            }
+        });
+    }
+
+    function connectWebSocket() {
+        const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+        const ws = new WebSocket(proto + '//' + location.host + '/ws');
+
+        ws.onopen = () => {
+            statusDot.classList.add('connected');
+            statusText.textContent = 'Connected';
+        };
+
+        ws.onclose = () => {
+            statusDot.classList.remove('connected');
+            statusText.textContent = 'Disconnected - reconnecting...';
+            setTimeout(connectWebSocket, 5000);
+        };
+
+        ws.onerror = () => {
+            statusText.textContent = 'Connection error';
+        };
+
+        ws.onmessage = (event) => {
+            try {
+                const players = JSON.parse(event.data);
+                playerCountBadge.textContent = players.length + ' Players';
+                updateMarkers(players);
+                updateSidebar(players);
+            } catch (e) {
+                console.error('Error processing data:', e);
+            }
+        };
+    }
+
+    connectWebSocket();
+</script>
+</body>
+</html>
