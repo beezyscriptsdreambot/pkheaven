@@ -10,6 +10,10 @@ The DreamBot script runs inside the Dreambot client and continuously scans for n
 
 ***
 
+## Demo
+
+https://github.com/user-attachments/assets/2995d380-90bf-45a7-9d8f-047cdff27d57
+
 ## Project Structure
 
 ```
