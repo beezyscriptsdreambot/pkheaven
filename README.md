@@ -2,13 +2,13 @@
 
 A real-time Old School RuneScape player tracking tool that displays nearby players on an interactive Oldschool Runescape world map. It consists of a Node.js backend server, a browser-based frontend with a live map, and a DreamBot script that scans and reports nearby players.
 
-***
+
 
 ## How It Works
 
 The DreamBot script runs inside the Dreambot client and continuously scans for nearby players. When a player's position changes, the script sends a POST request to the backend server. The server immediately broadcasts the updated player data to all connected frontend clients via WebSocket. The frontend renders every player as a marker on an interactive map using Leaflet.js.
 
-***
+
 
 ## Demo
 
@@ -28,7 +28,7 @@ pkheaven/
     └── Main.java          # DreamBot script
 ```
 
-***
+
 
 ## Requirements
 
@@ -36,7 +36,7 @@ pkheaven/
 - A running DreamBot client with the script loaded
 - A modern web browser
 
-***
+
 
 ## Setup and Installation
 
@@ -88,7 +88,7 @@ The map will load and display a "Connecting..." status until the WebSocket conne
 
 Compile the `Main.java` using your prefered IDE. Load the compiled  `.jar` into your DreamBot script folder and start it from the DreamBot client. Make sure the `API_KEY` and `BACKEND_URL` constants in the script match the values in your `.env` file.
 
-***
+
 
 ## Configuration
 
@@ -107,7 +107,7 @@ Compile the `Main.java` using your prefered IDE. Load the compiled  `.jar` into 
 | `BACKEND_URL`        | `http://localhost:3000/update` | POST endpoint for player data        |
 | `MIN_SEND_INTERVAL_MS` | `500`                        | Minimum milliseconds between POSTs  |
 
-***
+
 
 ## API Reference
 
@@ -164,7 +164,7 @@ Returns server status.
 
 The frontend connects to this endpoint to receive real-time player updates. The server pushes a JSON array of all active players whenever the data changes or a player is removed.
 
-***
+
 
 ## Map Details
 
@@ -181,13 +181,13 @@ Player markers are color-coded:
 
 Click any player card in the sidebar to pan the map to that player's position.
 
-***
+
 
 ## Player Expiry
 
 Players are automatically removed from the map and sidebar if no update has been received for them within 30 seconds. A cleanup interval runs every 1.5 seconds and broadcasts the updated list when players are removed.
 
-***
+
 
 ## Security Notes
 
@@ -195,7 +195,7 @@ Players are automatically removed from the map and sidebar if no update has been
 - The server does not use HTTPS by default. If exposing the server outside localhost, place it behind a reverse proxy such as nginx with TLS enabled.
 - The rate limiter resets every 60 seconds per IP address.
 
-***
+
 
 ## Dependencies
 
