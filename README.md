@@ -12,7 +12,7 @@ The DreamBot script runs inside the Dreambot client and continuously scans for n
 
 ## Demo
 
-https://github.com/user-attachments/assets/2995d380-90bf-45a7-9d8f-047cdff27d57
+https://github.com/user-attachments/assets/f3f1c7f8-7202-41b0-93d8-8bd0b8b6cadb
 
 ## Project Structure
 
