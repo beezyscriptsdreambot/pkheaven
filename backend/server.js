@@ -74,7 +74,11 @@ app.post('/update', (req, res) => {
             name: String(name).substring(0, 32),
             x: Math.floor(x),
             y: Math.floor(y),
-            gear: gear ? String(gear).substring(0, 128) : 'Unknown',
+            gear: (() => {
+                if (!gear) return [];
+                if (Array.isArray(gear)) return gear;
+                try { return JSON.parse(gear); } catch (e) { return []; }
+            })(),
             gearValue: typeof gearValue === 'number' ? Math.max(0, gearValue) : 0,
             region: region ? String(region).substring(0, 64) : 'Unknown',
             combatLevel: typeof combatLevel === 'number' ? combatLevel : 0,
