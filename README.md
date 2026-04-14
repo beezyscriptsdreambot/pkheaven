@@ -19,13 +19,21 @@ https://github.com/user-attachments/assets/169165c1-9fd3-4717-89c5-ec64819a528c
 ```
 pkheaven/
 ├── backend/
-│   ├── server.js          # Express + WebSocket server
-│   ├── .env               # API key and port configuration
-│   └── package.json       # Node.js dependencies
-├── frontend/
-│   └── index.html         # Browser-based map interface
-└── dreambot/
-    └── Main.java          # DreamBot script
+│   ├── .env
+│   ├── package.json
+│   └── server.js
+├── dreambotscript/
+│   ├── Gui/
+│   │   ├── AreaHelper.java
+│   │   └── TrackerGui.java
+│   ├── Nodes/
+│   │   ├── AutoWalkNode.java
+│   │   ├── WalkAreaNode.java
+│   │   └── WorldHopNode.java
+│   ├── Main.java
+│   └── TrackerThread.java
+└── frontend/
+    └── index.html
 ```
 
 
