@@ -8,6 +8,12 @@ const https = require('https');
 const app = express();
 const PORT = process.env.PORT || 3000;
 const API_KEY = process.env.API_KEY || 'changeme';
+const MAP_MAX_ZOOM = 11;
+const GAME_TILE_SIZE_PX = 32;
+const WORLD_PIXEL_Y_BASE = 364544;
+const WORLD_X_OFFSET = 960;
+const WORLD_Y_OFFSET = 6208;
+const TILE_CENTER_OFFSET_PX = GAME_TILE_SIZE_PX / 4;
 
 app.use(express.json());
 app.use(cors());
@@ -37,6 +43,22 @@ const requestCounts = {};
 setInterval(() => {
     Object.keys(requestCounts).forEach(k => delete requestCounts[k]);
 }, 60000);
+
+function worldPixelToLatLng(pixelX, pixelY, zoom = MAP_MAX_ZOOM) {
+    const scale = 256 * Math.pow(2, zoom);
+    const lng = (pixelX / scale) * 360 - 180;
+    const n = Math.PI - (2 * Math.PI * pixelY) / scale;
+    const lat = (180 / Math.PI) * Math.atan(Math.sinh(n));
+
+    return { lat, lng };
+}
+
+function osrsToMapLatLng(x, y) {
+    const pixelX = (x - WORLD_X_OFFSET) * GAME_TILE_SIZE_PX + TILE_CENTER_OFFSET_PX;
+    const pixelY = WORLD_PIXEL_Y_BASE - (y - WORLD_Y_OFFSET) * GAME_TILE_SIZE_PX;
+
+    return worldPixelToLatLng(pixelX, pixelY);
+}
 
 function broadcastPlayers() {
     const data = JSON.stringify(Object.values(players));
@@ -70,10 +92,16 @@ app.post('/update', (req, res) => {
         const { name, x, y, gear, gearValue, region, combatLevel } = p;
         if (!name || typeof x !== 'number' || typeof y !== 'number') return;
 
+        const cleanX = Math.floor(x);
+        const cleanY = Math.floor(y);
+        const { lat, lng } = osrsToMapLatLng(cleanX, cleanY);
+
         players[name] = {
             name: String(name).substring(0, 32),
-            x: Math.floor(x),
-            y: Math.floor(y),
+            x: cleanX,
+            y: cleanY,
+            lat,
+            lng,
             gear: (() => {
                 if (!gear) return [];
                 if (Array.isArray(gear)) return gear;
@@ -110,6 +138,10 @@ const wss = new WebSocketServer({ server });
 wss.on('connection', (ws, req) => {
     const ip = req.socket.remoteAddress;
     console.log('Frontend connected (' + ip + ')');
+
+    if (Object.keys(players).length > 0) {
+        ws.send(JSON.stringify(Object.values(players)));
+    }
 
     ws.on('error', (err) => console.error('WebSocket error:', err.message));
     ws.on('close', () => console.log('Frontend disconnected (' + ip + ')'));

@@ -1,4 +1,3 @@
-
 import Gui.TrackerGui;
 import Nodes.AutoWalkNode;
 import Nodes.WalkAreaNode;
@@ -32,12 +31,16 @@ public class Main extends TaskScript {
         try {
             SwingUtilities.invokeAndWait(() -> {
                 TrackerGui.createInstance();
-                TrackerGui.getInstance().setOnStartListener(() -> {
-                    tracker = new TrackerThread();
+                gui = TrackerGui.getInstance();
+                gui.setOnStartListener(() -> {
+                    tracker = new TrackerThread(gui.isTrackSelf());
                     tracker.start();
-                    log("Script started! Area: " + TrackerGui.getInstance().getSelectedArea());
+                    log(
+                            "Script started! Area: " + gui.getSelectedArea() +
+                                    " | Track self: " + gui.isTrackSelf()
+                    );
                 });
-                TrackerGui.getInstance().setVisible(true);
+                gui.setVisible(true);
             });
         } catch (Exception e) {
             log("Gui error: " + e.getMessage());
