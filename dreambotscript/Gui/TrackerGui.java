@@ -1,7 +1,6 @@
 package Gui;
 import java.awt.*;
 import javax.swing.*;
-import com.formdev.flatlaf.*;
 
 
 
@@ -16,6 +15,9 @@ public class TrackerGui extends JFrame {
             started = true;
             button1.setEnabled(false);
             button1.setText("Running...");
+            if (startListener != null) {
+                startListener.onStart();
+            }
             setVisible(false);
             dispose();
         });
@@ -29,6 +31,8 @@ public class TrackerGui extends JFrame {
         label3 = new JLabel();
         checkBox2 = new JCheckBox();
         label4 = new JLabel();
+        checkBox3 = new JCheckBox();
+        label5 = new JLabel();
         comboBox1 = new JComboBox<>();
         button1 = new JButton();
 
@@ -53,11 +57,16 @@ public class TrackerGui extends JFrame {
         contentPane.add(checkBox2);
         checkBox2.setBounds(105, 110, 28, 24);
 
-        label4.setText("Select Area:");
+        label4.setText("Track self:");
         contentPane.add(label4);
         label4.setBounds(15, 150, 100, 35);
+        contentPane.add(checkBox3);
+        checkBox3.setBounds(105, 155, 28, 24);
 
-        comboBox1.putClientProperty(FlatClientProperties.PLACEHOLDER_TEXT, "Wilderness Ditch");
+        label5.setText("Select Area:");
+        contentPane.add(label5);
+        label5.setBounds(15, 195, 100, 35);
+
         comboBox1.setModel(new DefaultComboBoxModel<>(new String[] {
                 "Wilderness ditch",
                 "Grand Exchange",
@@ -68,11 +77,11 @@ public class TrackerGui extends JFrame {
                 "None"
         }));
         contentPane.add(comboBox1);
-        comboBox1.setBounds(new Rectangle(new Point(105, 159), comboBox1.getPreferredSize()));
+        comboBox1.setBounds(new Rectangle(new Point(105, 204), comboBox1.getPreferredSize()));
 
         button1.setText("Start");
         contentPane.add(button1);
-        button1.setBounds(new Rectangle(new Point(295, 215), button1.getPreferredSize()));
+        button1.setBounds(new Rectangle(new Point(295, 260), button1.getPreferredSize()));
 
         {
             Dimension preferredSize = new Dimension();
@@ -98,6 +107,8 @@ public class TrackerGui extends JFrame {
     private JLabel label3;
     private JCheckBox checkBox2;
     private JLabel label4;
+    private JCheckBox checkBox3;
+    private JLabel label5;
     private JComboBox<String> comboBox1;
     private JButton button1;
 
@@ -112,6 +123,7 @@ public class TrackerGui extends JFrame {
 
     public boolean isAutoHop()      { return checkBox1.isSelected(); }
     public boolean isAutoWalk()     { return checkBox2.isSelected(); }
+    public boolean isTrackSelf()    { return checkBox3.isSelected(); }
     public String getSelectedArea() { return (String) comboBox1.getSelectedItem(); }
     public int getWorld() {
         try { return Integer.parseInt(textField1.getText().trim()); }

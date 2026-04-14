@@ -32,8 +32,12 @@ pkheaven/
 │   │   └── WorldHopNode.java
 │   ├── Main.java
 │   └── TrackerThread.java
-└── frontend/
-    └── index.html
+├── frontend/
+│   └── index.html
+├── precompiledScript/
+│   └── pkheaven.jar
+├── LICENSE
+└── README.md
 ```
 
 
@@ -93,8 +97,8 @@ http://localhost:3000
 The map will load and display a "Connecting..." status until the WebSocket connection is established.
 
 ### 5. Start the DreamBot script
-
-Compile the `Main.java` using your prefered IDE. Load the compiled  `.jar` into your DreamBot script folder and start it from the DreamBot client. Make sure the `API_KEY` and `BACKEND_URL` constants in the script match the values in your `.env` file.
+If you don't know or want to compile the script yourself you can use the precompiled `pkheaven.jar` file in the precompiledScript folder and drop it in your Script folder.
+Otherwise, compile the `Main.java` using your IDE. Load the compiled  `.jar` into your DreamBot script folder and start it from the DreamBot client. Make sure the `API_KEY` and `BACKEND_URL` constants in the script match the values in your `.env` file.
 
 
 

@@ -337,13 +337,30 @@
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
     const map = L.map('map', { minZoom:4, maxZoom:11, zoomControl:true, attributionControl:false });
+    const MAP_MAX_ZOOM = 11;
+    const GAME_TILE_SIZE_PX = 32;
+    const WORLD_PIXEL_Y_BASE = 364544;
+    const WORLD_X_OFFSET = 960;
+    const WORLD_Y_OFFSET = 6208;
+    const TILE_CENTER_OFFSET_PX = GAME_TILE_SIZE_PX / 4;
 
     L.tileLayer('/tiles/0/{z}/{x}/{y}.png', {
         tileSize:256, noWrap:true, tms:true, minZoom:4, maxZoom:11, errorTileUrl:''
     }).addTo(map);
 
     function osrsToLatLng(x, y) {
-        return L.latLng(0.0043078067 * y - 93.220622, 0.0185508772 * x - 190.261726 - 0.25);
+        const pixelX = (x - WORLD_X_OFFSET) * GAME_TILE_SIZE_PX + TILE_CENTER_OFFSET_PX;
+        const pixelY = WORLD_PIXEL_Y_BASE - (y - WORLD_Y_OFFSET) * GAME_TILE_SIZE_PX;
+
+        return map.unproject(L.point(pixelX, pixelY), MAP_MAX_ZOOM);
+    }
+
+    function getPlayerLatLng(player) {
+        if (typeof player.lat === 'number' && typeof player.lng === 'number') {
+            return L.latLng(player.lat, player.lng);
+        }
+
+        return osrsToLatLng(player.x, player.y);
     }
 
     map.setView(osrsToLatLng(3222, 3218), 7);
@@ -482,12 +499,13 @@
                 card.className = 'player-card';
                 card.dataset.name = p.name;
                 card.innerHTML = html;
-                card.addEventListener('click', () => {
-                    const pos = osrsToLatLng(p.x, p.y);
-                    map.setView(pos, 9, { animate: true });
-                    if (markers[p.name]) markers[p.name].openPopup();
-                });
             }
+
+            card.onclick = () => {
+                const pos = getPlayerLatLng(p);
+                map.setView(pos, 9, { animate: true });
+                if (markers[p.name]) markers[p.name].openPopup();
+            };
 
             playerList.appendChild(card);
         });
@@ -532,7 +550,7 @@
         });
 
         players.forEach(p => {
-            const pos  = osrsToLatLng(p.x, p.y);
+            const pos  = getPlayerLatLng(p);
             const icon = createPlayerIcon(p);
             const popup = `
                 <b>${p.name}</b><br>

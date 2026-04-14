@@ -14,13 +14,21 @@ public class TrackerThread extends Thread {
     private static final String BACKEND_URL = "http://localhost:3000/update";
     private static final int ITEM_OFFSET = 2048;
     private static final int INTERVAL_MS = 500;
+    private static final long HEARTBEAT_MS = 10000L;
 
+    private final boolean includeLocalPlayer;
     private final Map<String, String> lastPositions = new HashMap<>();
+    private final Map<String, Long> lastSentAt = new HashMap<>();
     private volatile boolean running = true;
 
     public TrackerThread() {
+        this(false);
+    }
+
+    public TrackerThread(boolean includeLocalPlayer) {
         setName("PlayerTrackerThread");
         setDaemon(true);
+        this.includeLocalPlayer = includeLocalPlayer;
     }
 
     public void shutdown() {
@@ -42,20 +50,25 @@ public class TrackerThread extends Thread {
     }
 
     private void scanAndSend() {
+        Player localPlayer = Players.getLocal();
+        String localName = localPlayer != null ? localPlayer.getName() : null;
+
         List<Player> nearbyPlayers = Players.all(p ->
                 p != null &&
                         p.getName() != null &&
-                        !p.getName().equals(Players.getLocal().getName())
+                        (includeLocalPlayer || localName == null || !p.getName().equals(localName))
         );
 
         if (nearbyPlayers.isEmpty()) {
             lastPositions.clear();
+            lastSentAt.clear();
             return;
         }
 
         StringBuilder sb = new StringBuilder();
         sb.append("{\"apiKey\":\"").append(escapeJson(API_KEY)).append("\",\"players\":[");
         int count = 0;
+        long now = System.currentTimeMillis();
 
         for (Player player : nearbyPlayers) {
             if (player.getTile() == null) continue;
@@ -65,8 +78,13 @@ public class TrackerThread extends Thread {
             String name = player.getName();
             String posKey = x + "," + y;
 
-            if (posKey.equals(lastPositions.get(name))) continue;
+            boolean moved = !posKey.equals(lastPositions.get(name));
+            boolean heartbeatDue = now - lastSentAt.getOrDefault(name, 0L) >= HEARTBEAT_MS;
+
+            if (!moved && !heartbeatDue) continue;
+
             lastPositions.put(name, posKey);
+            lastSentAt.put(name, now);
 
             long gearValue = calculateGearValue(player);
             String gear = buildGearJson(player);
@@ -88,9 +106,9 @@ public class TrackerThread extends Thread {
             count++;
         }
 
-        lastPositions.keySet().retainAll(
-                nearbyPlayers.stream().map(Player::getName).collect(Collectors.toSet())
-        );
+        Set<String> activeNames = nearbyPlayers.stream().map(Player::getName).collect(Collectors.toSet());
+        lastPositions.keySet().retainAll(activeNames);
+        lastSentAt.keySet().retainAll(activeNames);
 
         if (count == 0) return;
 
@@ -145,9 +163,14 @@ public class TrackerThread extends Thread {
                 try (OutputStream os = conn.getOutputStream()) {
                     os.write(json.getBytes("UTF-8"));
                 }
-                conn.getResponseCode();
+                int responseCode = conn.getResponseCode();
+                if (responseCode >= 400) {
+                    System.err.println("[PK Heaven] Backend returned HTTP " + responseCode + " for tracker update.");
+                }
                 conn.disconnect();
-            } catch (Exception ignored) {}
+            } catch (Exception e) {
+                System.err.println("[PK Heaven] Backend update failed: " + e.getMessage());
+            }
         }).start();
     }
 
