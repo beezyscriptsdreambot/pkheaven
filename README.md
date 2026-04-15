@@ -2,7 +2,7 @@
 
 A real-time Old School RuneScape player tracking tool that displays nearby players on an interactive Oldschool Runescape world map. It consists of a Node.js backend server, a browser-based frontend with a live map, and a DreamBot script that scans and reports nearby players.
 
-## ⚠️ Important Disclaimer
+## Important Disclaimer
 
 **This project is for educational, research, and demonstration purposes only.**
 
