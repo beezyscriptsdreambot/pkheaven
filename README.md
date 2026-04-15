@@ -1,6 +1,19 @@
-# Beezy's PK Heaven - OSRS Player Tracker
+# PK Heaven - OSRS Player, Gear, Stats & Loot Tracker
 
 A real-time Old School RuneScape player tracking tool that displays nearby players on an interactive Oldschool Runescape world map. It consists of a Node.js backend server, a browser-based frontend with a live map, and a DreamBot script that scans and reports nearby players.
+
+
+
+## Important Disclaimer
+
+**This project is for educational, research, and demonstration purposes only.**
+
+- It demonstrates real-time data collection, WebSocket broadcasting, and map rendering techniques.
+- Using automation tools like DreamBot **violates Jagex's Terms of Service** and can result in permanent account bans.
+- The author does **not encourage** any rule-breaking behavior.
+- **Use at your own risk**. The author assumes no liability for bans, losses, or misuse.
+
+By using this project, you agree to comply with all applicable game rules and laws.
 
 
 
@@ -13,6 +26,8 @@ The DreamBot script runs inside the Dreambot client and continuously scans for n
 ## Demo
 
 https://github.com/user-attachments/assets/169165c1-9fd3-4717-89c5-ec64819a528c
+
+
 
 ## Project Structure
 
